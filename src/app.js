@@ -14,6 +14,7 @@ app.use(express.static(path.join(__dirname, '../public')));  // Necesario para l
 app.use(express.urlencoded({ extended: false })); // Para poder leer el body
 app.use(express.json()); // Para poder leer el body
 app.use(sessionMiddleware);
+app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
 
 // ************ Route System require and use() - (don't touch) ************
 const mainRouter = require('./routes/main'); // Rutas main

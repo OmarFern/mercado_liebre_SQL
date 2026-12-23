@@ -51,6 +51,14 @@ La cuenta administrativa se crea solo si ese email no existe ya. Registrar usuar
 
 Para producción, configurar `NODE_ENV=production` y un `SESSION_SECRET` aleatorio y privado. En ese entorno la cookie de sesión usa `Secure`. Las sesiones siguen en memoria; MySQL almacena usuarios, productos, tiendas y compras. La confirmación de compra descuenta el stock y guarda la orden dentro de una transacción.
 
+## Despliegue en Render
+
+El archivo `render.yaml` define el servicio web, los comandos de instalación/compilación e inicio, y una comprobación de salud en `/healthz`. Al crear o sincronizar el Blueprint, Render genera `SESSION_SECRET` y solicita las variables `MYSQL_*`.
+
+Render no proporciona una base MySQL administrada para este servicio: antes de desplegar, crear una base MySQL 8 accesible desde Render y cargar sus credenciales en las variables de entorno. La aplicación crea las tablas y los datos iniciales al arrancar. También se pueden configurar `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` para crear el primer administrador.
+
+El plan gratuito puede suspenderse cuando está inactivo. Las sesiones están en memoria y las imágenes subidas con Multer se guardan en el disco local del servicio; ambas pueden perderse al reiniciar o desplegar. Para una demo, usar las imágenes iniciales; para conservar subidas, configurar almacenamiento persistente o un servicio de objetos.
+
 ## Rutas principales
 
 | Ruta React | Uso |

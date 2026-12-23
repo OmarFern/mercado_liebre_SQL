@@ -98,6 +98,9 @@ async function run() {
     await new Promise(resolve => server.once('listening', resolve));
     const port = server.address().port;
 
+    const health = json(await request(port, '/healthz'));
+    assert.deepEqual(health, { status: 'ok' });
+
     const sessionResponse = await request(port, '/api/session');
     assert.equal(sessionResponse.status, 200);
     let cookie = sessionCookie(sessionResponse);
