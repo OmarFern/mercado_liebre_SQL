@@ -42,7 +42,7 @@ $env:MYSQL_DATABASE="mercado_liebre"
 $env:BOOTSTRAP_ADMIN_EMAIL="admin@ejemplo.com"
 $env:BOOTSTRAP_ADMIN_PASSWORD="Usar-Una-Clave-Larga-2026"
 $env:SESSION_SECRET="generar-un-secreto-aleatorio-largo"
-npm start
+npm startnode -e "console.log(require('crypto').randomByt
 ```
 
 La base debe existir antes de iniciar el servidor. Al arrancar, `schema.sql` crea las tablas, una tienda predeterminada y productos de muestra para que el catálogo se vea en una base nueva. Los productos se insertan con IDs fijos sin sobrescribir registros existentes.
