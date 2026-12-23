@@ -1,0 +1,116 @@
+@startuml
+title Mercado Liebre - UML de la arquitectura de compra
+left to right direction
+skinparam packageStyle rectangle
+
+package "Frontend React (client/src)" {
+  class App <<module>>
+  class CartPage <<page>> {
+    +checkout()
+  }
+  class PurchasesPage <<page>>
+  class ApiClient <<module>> {
+    +api(path, options)
+  }
+}
+
+package "Backend Express (src)" {
+  class ExpressApp <<application>>
+  class SessionMiddleware <<middleware>> {
+    +loadSession(cookie)
+  }
+  class MarketplaceRouter <<router>> {
+    +postCartCheckout()
+    +getPurchases()
+  }
+  class RequireAuth <<middleware>> {
+    +checkUser(session)
+  }
+  class MarketplaceController <<controller>> {
+    +checkout(request, response)
+    +purchases(request, response)
+  }
+  class CommerceService <<service>> {
+    +purchaseCart(products, purchases, user, items)
+  }
+  class ProductRepository <<repository>> {
+    +read()
+    +write(products)
+  }
+  class PurchaseRepository <<repository>> {
+    +read()
+    +write(purchases)
+  }
+}
+
+package "Dominio (objetos JSON)" {
+  class User {
+    id
+    email
+    role
+    storeId
+  }
+  class Session {
+    user
+    cart
+    favorites
+  }
+  class CartItem {
+    productId
+    quantity
+  }
+  class Product {
+    id
+    name
+    price
+    discount
+    stock
+  }
+  class Purchase {
+    id
+    userId
+    items
+    total
+    createdAt
+  }
+  class PurchaseItem {
+    productId
+    quantity
+    unitPrice
+    total
+  }
+}
+
+App *-- CartPage
+App *-- PurchasesPage
+CartPage --> ApiClient : checkout / load
+PurchasesPage --> ApiClient : load history
+ApiClient --> ExpressApp : HTTP JSON (/api)
+ExpressApp --> SessionMiddleware
+ExpressApp --> MarketplaceRouter
+MarketplaceRouter --> RequireAuth
+RequireAuth --> MarketplaceController
+MarketplaceController --> CommerceService : validate and calculate order
+MarketplaceController --> ProductRepository : read / update stock
+MarketplaceController --> PurchaseRepository : read / save purchase
+note right of MarketplaceRouter
+  POST /api/cart/checkout
+  GET /api/purchases
+end note
+
+Session "1" o-- "0..1" User
+Session "1" o-- "0..*" CartItem
+Product "1" <-- "0..*" CartItem
+Purchase "1" *-- "1..*" PurchaseItem
+User "1" <-- "0..*" Purchase : userId
+Product "1" <-- "0..*" PurchaseItem
+ProductRepository ..> Product : persists
+PurchaseRepository ..> Purchase : persists
+
+note bottom of CommerceService
+  purchaseCart valida cantidades y stock,
+  calcula subtotales y devuelve stock actualizado
+  junto con la nueva compra.
+end note
+
+@enduml

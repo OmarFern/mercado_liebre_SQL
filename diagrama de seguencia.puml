@@ -1,0 +1,82 @@
+@startuml
+title Mercado Liebre - Secuencia de confirmación de compra
+autonumber
+
+actor Cliente
+participant "CartPage\n(React)" as CartPage
+participant "api()\n(client/src/api.js)" as Api
+participant "Express\n(src/app.js)" as Express
+participant "sessionMiddleware" as SessionMiddleware
+participant "req.session" as SessionState
+participant "MarketplaceRouter" as Router
+participant "requireAuth" as Auth
+participant "marketplaceController.checkout" as Controller
+participant "mysqlRepository.createPurchase()" as Repository
+participant "purchaseCart()\n(commerceService)" as Commerce
+database "MySQL\n(products)" as Products
+database "MySQL\n(purchases, purchase_items)" as Purchases
+participant "PurchasesPage\n(React)" as PurchasesPage
+
+Cliente -> CartPage : Confirmar compra
+CartPage -> Api : POST /api/cart/checkout
+Api -> Express : request con cookie de sesión
+Express -> SessionMiddleware : cargar sesión
+SessionMiddleware -> SessionState : buscar o crear sesión por cookie
+SessionState --> SessionMiddleware : sesión actual
+SessionMiddleware --> Express : req.session
+Express -> Router : POST /cart/checkout
+Router -> Auth : verificar usuario autenticado
+
+alt sesión sin usuario
+  Auth --> Api : 401 {message}
+  Api --> CartPage : error 401
+  CartPage --> Cliente : navegar a /auth/login
+else usuario autenticado
+  Auth -> Controller : continuar con req.session.user
+  Controller -> Repository : createPurchase(user, cart)
+  Repository -> Products : SELECT productos FOR UPDATE
+  Products --> Repository : catálogo y stock bloqueados
+  Repository -> Commerce : purchaseCart(products, user, cart)
+
+  alt carrito vacío, cantidad inválida o stock insuficiente
+    Commerce --> Repository : lanzar error de validación
+    Repository -> Products : ROLLBACK
+    Repository --> Controller : error de validación
+    Controller --> Api : 409 {items, total, error}
+    Api --> CartPage : error de compra
+    CartPage --> Cliente : mostrar mensaje, conservar carrito
+  else compra válida
+    Commerce --> Repository : compra validada
+    Repository -> Products : UPDATE stock descontado
+    Repository -> Purchases : INSERT compra y artículos
+    Repository --> Controller : COMMIT
+    Controller -> SessionState : cart = []
+    Controller --> Api : 200 {ok: true}
+    Api --> CartPage : compra confirmada
+    CartPage -> Api : GET /api/session
+    Api --> CartPage : sesión con carrito vacío
+    CartPage --> Cliente : navegar a /purchases
+    Cliente -> PurchasesPage : abrir historial
+    PurchasesPage -> Api : GET /api/purchases
+    Api -> Express : request con cookie
+    Express -> SessionMiddleware : cargar sesión autenticada
+    SessionMiddleware -> SessionState : buscar sesión por cookie
+    SessionState --> SessionMiddleware : sesión actual
+    SessionMiddleware --> Express : req.session.user
+    Express -> Router : GET /purchases
+    Router -> Auth : verificar usuario autenticado
+    Auth -> Controller : obtener compras del usuario
+    Controller -> Repository : getPurchasesForUser()
+    Repository -> Purchases : SELECT compras y artículos
+    Purchases --> Repository : historial
+    Controller --> Api : 200 {purchases}
+    Api --> PurchasesPage : historial de compra
+    PurchasesPage --> Cliente : mostrar orden y comprobante
+  end
+end
+
+note over Products, Purchases
+  El descuento de stock y el guardado
+  de la compra se ejecutan en una transacción.
+end note
+@enduml

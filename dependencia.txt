@@ -1,0 +1,10 @@
+Dependencias declaradas en package.json:
+- express ~4.16.1
+- ejs ~2.6.1
+- method-override ^3.0.0
+- multer ^1.4.3
+- nodemon ^2.0.1
+
+Las pruebas usan assert y http de Node.js, sin dependencias de testing adicionales.
+Instalación: npm install
+Pruebas: npm test
